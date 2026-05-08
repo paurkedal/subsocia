@@ -22,6 +22,14 @@ open Unprime
 
 module String_set = Set.Make (String)
 
+let find_index_array f xs = (* OCaml 5.1 *)
+  let rec loop i =
+    if i >= Array.length xs then None else
+    if f xs.(i) then Some i else
+    loop (i + 1)
+  in
+  loop 0
+
 module Perf = struct
   let ht = Hashtbl.create 19
 
@@ -61,7 +69,7 @@ let test n =
   let ea = Array.make n root in
   let ia = Array.init n (fun _ -> Array.make n false) in
   let pp_entity =
-    let get_index e = Option.get (Array.find_index (Entity.equal e) ea) in
+    let get_index e = Option.get (find_index_array (Entity.equal e) ea) in
     Fmt.(using get_index (any "x" ++ int))
   in
   let%lwt org_group = Entity_type.of_name_exn "org_group" in
