@@ -45,7 +45,9 @@
   (preprocess (pps lwt_ppx))
   (libraries
     alcotest
-    caqti-dynload
+    caqti
+    caqti.classic
+    caqti.plugin
     lwt
     lwt.unix
     subsocia

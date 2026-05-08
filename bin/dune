@@ -5,9 +5,11 @@
   (libraries
     angstrom
     angstrom-lwt-unix
+    caqti
+    caqti.classic
+    caqti.plugin
     caqti-lwt
     caqti-lwt.unix
-    caqti-dynload
     cmdliner
     fmt
     logs

@@ -7,6 +7,7 @@
   (preprocess (pps ppx_deriving_yojson))
   (libraries
     caqti
+    caqti.classic
     caqti-lwt
     caqti-lwt.unix
     extunix

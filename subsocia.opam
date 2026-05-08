@@ -9,9 +9,8 @@ depends: [
   "alcotest" {with-test}
   "angstrom"
   "angstrom-lwt-unix"
-  "caqti" {>= "2.0.1"}
-  "caqti-dynload"
-  "caqti-lwt" {>= "2.0.1"}
+  "caqti" {>= "2.3.0"}
+  "caqti-lwt"
   "cmdliner" {>= "1.1.0"}
   "dune" {>= "1.1"}
   "extunix"
