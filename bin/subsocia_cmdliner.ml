@@ -22,7 +22,7 @@ module Arg = struct
   include Cmdliner.Arg
 
   let ptime =
-    let parse s =
+    let parser s =
       let s =
         if not (String.length s = 19 && s.[10] = 'T') then s else
         (match Ptime_clock.current_tz_offset_s () with
@@ -32,56 +32,58 @@ module Arg = struct
             Printf.sprintf "%s%c%02d:%02d" s sgn (off / 3600) (off / 60 mod 60))
       in
       (match Ptime.of_rfc3339 ~strict:false s |> Ptime.rfc3339_error_to_msg with
-       | Ok (t, _, _) -> `Ok t
-       | Error (`Msg msg) -> `Error msg)
+       | Ok (t, _, _) -> Ok t
+       | Error (`Msg msg) -> Error msg)
     in
     let pp = Ptime.pp_rfc3339 ~space:false () in
-    (parse, pp)
+    Conv.make ~docv:"TIME" ~parser ~pp ()
 
   let value_type =
-    let parse s =
-      try `Ok (Type.any_of_string s) with Invalid_argument msg -> `Error msg
+    let parser s =
+      try Ok (Type.any_of_string s) with Invalid_argument msg -> Error msg
     in
-    let pp fmtr (Type.Any vt) = Format.pp_print_string fmtr (Type.to_string vt) in
-    (parse, pp)
+    let pp fmtr (Type.Any vt) =
+      Format.pp_print_string fmtr (Type.to_string vt)
+    in
+    Conv.make ~docv:"TYPE" ~parser ~pp ()
 
   let multiplicity =
-    let parse s =
-      try `Ok (Multiplicity.of_string s)
-      with Invalid_argument msg -> `Error msg
+    let parser s =
+      try Ok (Multiplicity.of_string s)
+      with Invalid_argument msg -> Error msg
     in
     let pp fmtr mu = Format.pp_print_string fmtr (Multiplicity.to_string mu) in
-    (parse, pp)
+    Conv.make ~docv:"MULTIPLICITY" ~parser ~pp ()
 
   let selector =
-    let parse s =
-      try `Ok (selector_of_string s)
-      with Invalid_argument msg -> `Error msg
+    let parser s =
+      try Ok (selector_of_string s)
+      with Invalid_argument msg -> Error msg
     in
     let pp fmtr sel = Format.pp_print_string fmtr (string_of_selector sel) in
-    (parse, pp)
+    Conv.make ~docv:"SELECTOR" ~parser ~pp ()
 
   let add_selector =
-    let parse s =
-      try `Ok (add_selector_of_selector (selector_of_string s))
-      with Invalid_argument msg -> `Error msg
+    let parser s =
+      try Ok (add_selector_of_selector (selector_of_string s))
+      with Invalid_argument msg -> Error msg
     in
     let pp fmtr sel =
       Format.pp_print_string fmtr
         (string_of_selector (selector_of_add_selector sel))
     in
-    (parse, pp)
+    Conv.make ~docv:"ADD-SELECTOR" ~parser ~pp ()
 
   let delete_selector =
-    let parse s =
-      try `Ok (delete_selector_of_selector (selector_of_string s))
-      with Invalid_argument msg -> `Error msg
+    let parser s =
+      try Ok (delete_selector_of_selector (selector_of_string s))
+      with Invalid_argument msg -> Error msg
     in
     let pp fmtr sel =
       Format.pp_print_string fmtr
         (string_of_selector (selector_of_delete_selector sel))
     in
-    (parse, pp)
+    Conv.make ~docv:"DELETE-SELECTOR" ~parser ~pp ()
 
   let disable_transaction =
     let doc =

@@ -20,7 +20,7 @@ open Subsocia_common
 open Subsocia_selector_types
 
 module Arg : sig
-  include module type of Cmdliner.Arg
+  include module type of struct include Cmdliner.Arg end
 
   val ptime: Ptime.t Arg.conv
 

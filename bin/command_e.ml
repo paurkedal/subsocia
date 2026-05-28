@@ -45,7 +45,7 @@ let eds_default = {
 }
 
 let eds_conv =
-  let parse s =
+  let parser s =
     let paths = ref false in
     let super = ref false in
     let sub = ref false in
@@ -59,23 +59,23 @@ let eds_conv =
       | _ -> failwith "Invalid display option." in
     try
       s |> Prime_string.chop_affix "," |> List.iter aux;
-      `Ok {
+      Ok {
         eds_paths = !paths;
         eds_super = !super;
         eds_sub = !sub;
         eds_history = !history;
       }
     with Failure msg ->
-      `Error msg
+      Error msg
   in
-  let print fo eds =
+  let pp ppf eds =
     [] |> (if eds.eds_paths then List.cons "paths" else ident)
        |> (if eds.eds_super then List.cons "super" else ident)
        |> (if eds.eds_sub then List.cons "sub" else ident)
        |> (if eds.eds_history then List.cons "history" else ident)
-       |> String.concat "," |> Format.pp_print_string fo
+       |> String.concat "," |> Format.pp_print_string ppf
   in
-  (parse, print)
+  Arg.Conv.make ~docv:"DETAILS" ~parser ~pp ()
 
 module Entity_utils (C : Subsocia_intf.S) = struct
   include Selector_utils (C)
