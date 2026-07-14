@@ -47,7 +47,7 @@
     alcotest
     caqti
     caqti.classic
-    caqti.plugin
+    caqti-dynload
     lwt
     lwt.unix
     subsocia

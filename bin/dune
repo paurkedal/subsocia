@@ -7,7 +7,7 @@
     angstrom-lwt-unix
     caqti
     caqti.classic
-    caqti.plugin
+    caqti-dynload
     caqti-lwt
     caqti-lwt.unix
     cmdliner
