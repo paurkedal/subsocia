@@ -1,3 +1,8 @@
+## v0.24.0 - 2026-09-21
+
+  - Added alternative display name, cached using a materialized view.
+  - Update to Caqti 3 but revert to caqti-dynload due to ocaml-caqti#140.
+
 ## v0.23.2 - 2025-12-15
 
   - Fix `Entity.connected_by`.
