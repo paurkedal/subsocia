@@ -85,3 +85,11 @@ CREATE MATERIALIZED VIEW $.absolute_display_name (entity_id, name) AS
       entity_id,
       first_value(name) OVER (PARTITION BY entity_id ORDER BY cost)
     FROM absolute;
+
+CREATE OR REPLACE TRIGGER refresh_absolute_display_name
+  AFTER INSERT OR UPDATE OR DELETE ON $.attribute_type
+  EXECUTE PROCEDURE $.refresh_absolute_display_name();
+
+CREATE OR REPLACE TRIGGER refresh_absolute_display_name
+  AFTER INSERT OR UPDATE OR DELETE ON $.attribution_string
+  EXECUTE PROCEDURE $.refresh_absolute_display_name();

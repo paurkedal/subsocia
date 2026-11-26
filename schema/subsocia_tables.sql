@@ -108,10 +108,6 @@ CREATE TABLE $.attribution_string_fts (
 );
 CREATE INDEX ON $.attribution_string_fts USING gin(fts_vector);
 
-CREATE TRIGGER refresh_absolute_display_name
-  AFTER INSERT OR UPDATE OR DELETE ON $.attribution_string
-  EXECUTE PROCEDURE $.refresh_absolute_display_name();
-
 -- Mandatory Initial Data (#1 root : #1 root)
 
 INSERT INTO $.entity_type (entity_type_name, entity_name_tmpl) VALUES
