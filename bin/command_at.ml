@@ -76,16 +76,19 @@ let at_modify_cmd =
 let at_delete atn =
   run_int_exn @@ fun (module C) ->
   C.transaction @@ fun (module C) ->
-  (match%lwt C.Attribute_type.any_of_name_exn atn with
-   | exception Subsocia_error.Exn (`Attribute_type_missing _) ->
-      Log.err (fun f -> f "No attribute type is named %s." atn) >>= fun () ->
-      Lwt.return 1
-   | C.Attribute_type.Any at ->
+  Lwt.catch
+    (fun () ->
+      let* C.Attribute_type.Any at = C.Attribute_type.any_of_name_exn atn in
       C.Attribute_type.delete at >>= fun () ->
       let* at_idstr = C.Attribute_type.(soid at >|= Soid.to_string) in
       Log.info (fun f -> f "Delete attribute type %s %s." at_idstr atn)
         >>= fun () ->
       Lwt.return 0)
+    (function
+     | Subsocia_error.Exn (`Attribute_type_missing _) ->
+        Log.err (fun f -> f "No attribute type is named %s." atn) >>= fun () ->
+        Lwt.return 1
+     | exn -> Lwt.reraise exn)
 
 let at_delete_cmd =
   let atn =

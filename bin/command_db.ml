@@ -199,19 +199,19 @@ let db_upgrade () = Lwt_main.run begin
         Lwt_io.printlf "Failed: %s" fp >>= fun () ->
         Lwt_io.printlf "Error: %s" (show_error err))
   in
+  let step2_upgrades =
+    List.init (schema_version - db_schema_version) (sprintf "from-%d.sql")
+  in
   let* () =
-    Lwt_list.iter_s
-      (load % Filename.concat schema_dir)
+    Lwt_list.iter_s (load % Filename.concat schema_dir)
       sql_schemas.step1_idempotent
   in
   let* () =
-    for%lwt v = db_schema_version to schema_version - 1 do
-      load (Filename.concat schema_upgrade_dir (sprintf "from-%d.sql" v))
-    done
+    Lwt_list.iter_s (load % Filename.concat schema_upgrade_dir)
+      step2_upgrades
   in
   let* () =
-    Lwt_list.iter_s
-      (load % Filename.concat schema_dir)
+    Lwt_list.iter_s (load % Filename.concat schema_dir)
       sql_schemas.step3_idempotent
   in
   if !have_error then

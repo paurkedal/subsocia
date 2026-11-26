@@ -1,7 +1,6 @@
 (executable
   (name command)
   (public_name subsocia)
-  (preprocess (pps lwt_ppx))
   (libraries
     angstrom
     angstrom-lwt-unix

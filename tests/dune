@@ -42,7 +42,6 @@
 
 (executables
   (names testsuite teardown)
-  (preprocess (pps lwt_ppx))
   (libraries
     alcotest
     caqti

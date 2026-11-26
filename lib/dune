@@ -7,7 +7,6 @@
     Subsocia_derived_intf
     Subsocia_schema_types
     Subsocia_selector_types)
-  (preprocess (pps lwt_ppx))
   (libraries
     iso639
     lwt

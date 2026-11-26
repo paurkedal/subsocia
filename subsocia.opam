@@ -19,7 +19,6 @@ depends: [
   "iso639"
   "logs"
   "lwt"
-  "lwt_ppx"
   "ocaml"
   "ppx_deriving_yojson"
   "prime"

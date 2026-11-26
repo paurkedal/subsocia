@@ -347,7 +347,8 @@ module Make (Base : Subsocia_intf.S) = struct
       Lwt_list.fold_left_s add_au Map.empty candidate_aus
 
     let rec paths e =
-      if%lwt Entity.is_root e then Lwt.return [Select_root] else
+      let* e_is_root = Entity.is_root e in
+      if e_is_root then Lwt.return [Select_root] else
       let* et = Entity.entity_type e in
       let* apm = Entity_type.allowed_preimage et in
       let ats = apm
@@ -385,10 +386,9 @@ module Make (Base : Subsocia_intf.S) = struct
             Lwt.return (Some (name ^ " / " ^ Values.min_elt_exn vs))
       in
       let try_attr ?tn an =
-        (match%lwt Base.Attribute_type.any_of_name_exn an with
-         | exception Subsocia_error.Exn (`Attribute_type_missing _) ->
-            Lwt.return_none
-         | at0 ->
+        Lwt.catch
+          (fun () ->
+            let* at0 = Base.Attribute_type.any_of_name_exn an in
             let* at = Attribute_type.coerce_any_lwt Type.String at0 in
             (match tn with
              | Some _tn ->
@@ -397,6 +397,9 @@ module Make (Base : Subsocia_intf.S) = struct
                 let* vs = Entity.get_values at root e in
                 if Values.is_empty vs then Lwt.return_none else
                 Lwt.return (Some (Values.min_elt_exn vs))))
+          (function
+           | Subsocia_error.Exn (`Attribute_type_missing _) -> Lwt.return_none
+           | exn -> Lwt.reraise exn)
       in
       let try_lang ?tn an lang =
         try_attr ?tn (sprintf "%s.%s" an (Lang.to_string lang)) >>= function
@@ -422,20 +425,22 @@ module Make (Base : Subsocia_intf.S) = struct
         | Some s -> Lwt.return s
     and display_name_tmpl ~context ~langs e =
       let aux tmpl =
-        try%lwt
-          let buf = Buffer.create 80 in
-          let m = ref String_map.empty in
-          Buffer.add_substitute buf
-            (fun v -> m := String_map.add v () !m; "") tmpl;
-          Buffer.clear buf;
-          let* m =
-            String_map.mapi_s
-              (fun v _ -> display_name_var ~context ~langs e v) !m
-          in
-          Buffer.add_substitute buf (fun v -> String_map.find v m) tmpl;
-          Lwt.return (Some (Buffer.contents buf))
-        with Not_found ->
-          Lwt.return None
+        Lwt.catch
+          (fun () ->
+            let buf = Buffer.create 80 in
+            let m = ref String_map.empty in
+            Buffer.add_substitute buf
+              (fun v -> m := String_map.add v () !m; "") tmpl;
+            Buffer.clear buf;
+            let+ m =
+              String_map.mapi_s
+                (fun v _ -> display_name_var ~context ~langs e v) !m
+            in
+            Buffer.add_substitute buf (fun v -> String_map.find v m) tmpl;
+            Some (Buffer.contents buf))
+          (function
+           | Not_found -> Lwt.return None
+           | exn -> Lwt.reraise exn)
       in
       let* et = Base.Entity.entity_type e in
       let* tmpl = Base.Entity_type.entity_name_tmpl et in

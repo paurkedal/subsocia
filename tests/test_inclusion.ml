@@ -18,6 +18,7 @@
 open Subsocia_connection
 open Printf
 open Lwt.Infix
+open Lwt.Syntax
 open Unprime
 
 module String_set = Set.Make (String)
@@ -63,33 +64,38 @@ module Perf = struct
                n tC tW (tC /. float_of_int n) (tW /. float_of_int n)
 end
 
+let rec for_lwt i j f =
+  if j > i then Lwt.return_unit else f i >>= fun () -> for_lwt (i + 1) j f
+let rec for_lwt_rev i j f =
+  if j > i then Lwt.return_unit else f j >>= fun () -> for_lwt_rev i (j - 1) f
+
 let test n =
   let sparseness = 16 in
-  let%lwt root = Entity.get_root () in
+  let* root = Entity.get_root () in
   let ea = Array.make n root in
   let ia = Array.init n (fun _ -> Array.make n false) in
   let pp_entity =
     let get_index e = Option.get (find_index_array (Entity.equal e) ea) in
     Fmt.(using get_index (any "x" ++ int))
   in
-  let%lwt org_group = Entity_type.of_name_exn "org_group" in
+  let* org_group = Entity_type.of_name_exn "org_group" in
   Perf.start "insert";
-  for%lwt i = 0 to n - 1 do
-    let%lwt e = Entity.create org_group in
+  for_lwt 0 (n - 1) begin fun i ->
+    let* e = Entity.create org_group in
     ea.(i) <- e;
-    for%lwt j = 0 to i - 1 do
+    for_lwt 0 (i - 1) begin fun j ->
       if Random.int sparseness = 0 then begin
         ia.(i).(j) <- true;
         Perf.step "insert";
         Entity.force_dsub ea.(i) ea.(j)
       end else
         Lwt.return_unit
-    done
-  done >>= fun () ->
+    end
+  end >>= fun () ->
   Perf.stop_lwt "insert" >>= fun () ->
   Perf.start_lwt "update" >>= fun () ->
-  for%lwt i = 0 to n - 1 do
-    for%lwt j = 0 to i - 1 do
+  for_lwt 0 (n - 1) begin fun i ->
+    for_lwt 0 (i - 1) begin fun j ->
       if Random.int sparseness = 0 then begin
         ia.(i).(j) <- not ia.(i).(j);
         Perf.step "update";
@@ -97,8 +103,8 @@ let test n =
                       else Entity.relax_dsub ea.(i) ea.(j)
       end else
         Lwt.return_unit
-    done
-  done >>= fun () ->
+    end
+  end >>= fun () ->
   Perf.stop_lwt "update" >>= fun () ->
   Perf.start_lwt "closure" >>= fun () ->
   Lwt.return begin
@@ -121,50 +127,50 @@ let test n =
     print_char '\n'
   done;
   Perf.start_lwt "is_sub" >>= fun () ->
-  for%lwt i = 0 to n - 1 do
-    for%lwt j = 0 to i - 1 do
+  for_lwt 0 (n - 1) begin fun i ->
+    for_lwt 0 (i - 1) begin fun j ->
       Perf.step ~dn:2 "is_sub";
-      let%lwt issub = Entity.is_sub ea.(i) ea.(j) in
-      let%lwt issup = Entity.is_sub ea.(j) ea.(i) in
+      let* issub = Entity.is_sub ea.(i) ea.(j) in
+      let* issup = Entity.is_sub ea.(j) ea.(i) in
       Alcotest.(check bool) (Fmt.str "e%d ⊆ e%d" i j) ia.(i).(j) issub;
       Alcotest.(check bool) (Fmt.str "e%d ⊇ e%d" i j) false issup;
       Lwt.return_unit
-    done
-  done >>= fun () ->
+    end
+  end >>= fun () ->
   Perf.stop_lwt "is_sub" >>= fun () ->
   Perf.start_lwt "super" >>= fun () ->
-  for%lwt i = 0 to n - 1 do
-    let%lwt super = Entity.super ea.(i) in
+  for_lwt 0 (n - 1) begin fun i ->
+    let* super = Entity.super ea.(i) in
     Fmt.pr "super x%d = {@[%a@]}@." i Fmt.(list ~sep:comma pp_entity)
       (Entity.Set.elements super);
-    for%lwt j = 0 to n - 1 do
+    for_lwt 0 (n - 1) begin fun j ->
       Alcotest.(check bool) (Fmt.str "x%d ∈ super x%d" j i) ia.(i).(j)
         (Entity.Set.mem ea.(j) super);
       Lwt.return_unit
-    done
-  done >>= fun () ->
+    end
+  end >>= fun () ->
   Perf.stop_lwt "super" >>= fun () ->
   Perf.start_lwt "sub" >>= fun () ->
-  for%lwt i = 0 to n - 1 do
-    let%lwt sub = Entity.sub ea.(i) in
+  for_lwt 0 (n - 1) begin fun i ->
+    let* sub = Entity.sub ea.(i) in
     Fmt.pr "sub x%d = {@[%a@]}@." i Fmt.(list ~sep:comma pp_entity)
       (Entity.Set.elements sub);
-    for%lwt j = 0 to n - 1 do
+    for_lwt 0 (n - 1) begin fun j ->
       Alcotest.(check bool) (Fmt.str "x%d ∈ sub x%d" j i) ia.(j).(i)
         (Entity.Set.mem ea.(j) sub);
       Lwt.return_unit
-    done
-  done >>= fun () ->
+    end
+  end >>= fun () ->
   Perf.stop_lwt "sub" >>= fun () ->
   Perf.start_lwt "delete" >>= fun () ->
-  for%lwt i = n - 1 downto 0 do
+  for_lwt_rev 0 (n - 1) begin fun i ->
     Perf.step "delete";
     Entity.delete ea.(i)
-  done >>= fun () ->
+  end >>= fun () ->
   Perf.stop_lwt "delete" >>= fun () ->
   Lwt.return_unit
 
-let test_cases = Alcotest.[
-  test_case "random insert, update, is_sub" `Slow
+let test_cases = [
+  Alcotest.test_case "random insert, update, is_sub" `Slow
     (fun () -> Lwt_main.run (test 64); Perf.show ());
 ]
